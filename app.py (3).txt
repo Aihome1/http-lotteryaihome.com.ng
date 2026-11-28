@@ -1,0 +1,91 @@
+import os
+from flask import Flask, jsonify, request
+
+from lottery_perm_calculator import (
+    calculate_9_perm,
+    escape_from_machine,
+)
+
+app = Flask(__name__)
+
+
+@app.get("/")
+def index():
+    return jsonify({
+        "service": "Lottery Engine",
+        "status": "running",
+        "endpoints": {
+            "health": "GET /health",
+            "calculate": "POST /api/calculate",
+            "cli_format": "POST /api/escape",
+        },
+    })
+
+
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok"}), 200
+
+
+def parse_row(row, name):
+    if not isinstance(row, list) or len(row) != 5:
+        raise ValueError(f"{name} must be an array containing 5 numbers")
+
+    try:
+        return [int(value) for value in row]
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must contain only integers")
+
+
+@app.post("/api/calculate")
+def calculate():
+    body = request.get_json(silent=True)
+
+    if not isinstance(body, dict):
+        return jsonify({"error": "Request body must be JSON"}), 400
+
+    try:
+        winning = parse_row(body.get("win"), "win")
+        machine = parse_row(body.get("mac"), "mac")
+
+        winning_result = calculate_9_perm(winning)
+
+        return jsonify({
+            "winning": winning_result,
+            "escape": escape_from_machine(winning, machine),
+        }), 200
+
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        app.logger.exception("Calculation failed")
+        return jsonify({"error": "Calculation failed"}), 500
+
+
+@app.post("/api/escape")
+def escape():
+    body = request.get_json(silent=True)
+
+    if not isinstance(body, dict):
+        return jsonify({"error": "Request body must be JSON"}), 400
+
+    try:
+        winning = parse_row(body.get("winning"), "winning")
+        machine = parse_row(body.get("machine"), "machine")
+
+        return jsonify(
+            escape_from_machine(winning, machine)
+        ), 200
+
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Escape calculation failed")
+        return jsonify({"error": "Calculation failed"}), 500
+
+
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 10000)),
+    )

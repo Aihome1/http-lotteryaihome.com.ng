@@ -1,0 +1,223 @@
+import argparse
+from typing import Dict, List
+
+
+def to_single_digit(value: int) -> int:
+    while value >= 10:
+        value = sum(int(digit) for digit in str(value))
+    return value
+
+
+def calculate_9_perm(draw: List[int]) -> Dict[str, object]:
+    if len(draw) != 5:
+        raise ValueError("Draw must contain exactly 5 numbers.")
+
+    if any(number < 0 or number > 99 for number in draw):
+        raise ValueError("Lottery numbers must be between 0 and 99.")
+
+    running = sum(draw)
+    balance = running - draw[-1]
+
+    digits = [int(digit) for digit in f"{running:03d}"]
+
+    plus = [
+        to_single_digit((number // 10) + (number % 10))
+        for number in draw
+    ]
+    minus = [
+        to_single_digit(abs((number // 10) - (number % 10)))
+        for number in draw
+    ]
+
+    step_1 = [
+        f"{plus[0]}{plus[1]}",
+        f"{minus[0]}{minus[1]}",
+        f"{plus[1]}{plus[2]}",
+    ]
+    step_2 = [
+        f"{minus[1]}{minus[2]}",
+        f"{plus[2]}{plus[3]}",
+        f"{minus[2]}{minus[3]}",
+    ]
+    step_3 = [
+        f"{plus[3]}{plus[4]}",
+        f"{minus[3]}{minus[4]}",
+        f"{plus[4]}{plus[0]}",
+    ]
+
+    perm_9 = step_1 + step_2 + step_3
+
+    return {
+        "input": [f"{number:02d}" for number in draw],
+        "running": running,
+        "balance": balance,
+        "digits": digits,
+        "plus": plus,
+        "minus": minus,
+        "step_1": step_1,
+        "step_2": step_2,
+        "step_3": step_3,
+        "perm_9": perm_9,
+    }
+
+
+def escape_from_machine(
+    winning: List[int],
+    machine: List[int],
+) -> Dict[str, object]:
+    if len(winning) != 5 or len(machine) != 5:
+        raise ValueError(
+            "Both Winning and Machine rows must contain 5 numbers."
+        )
+
+    if any(number < 0 or number > 99 for number in winning + machine):
+        raise ValueError("Lottery numbers must be between 0 and 99.")
+
+    position_analysis = []
+    escaped_numbers = []
+    cross_pairs = []
+
+    for index in range(5):
+        winning_number = winning[index]
+        machine_number = machine[index]
+
+        winning_tens, winning_units = divmod(winning_number, 10)
+        machine_tens, machine_units = divmod(machine_number, 10)
+
+        direct_tens = winning_tens == machine_tens
+        direct_units = winning_units == machine_units
+        cross_1 = winning_tens == machine_units
+        cross_2 = winning_units == machine_tens
+
+        winning_unmatched = []
+        machine_unmatched = []
+
+        if direct_tens:
+            winning_unmatched.append(winning_units)
+            machine_unmatched.append(machine_units)
+            match_type = "TENS_MATCH"
+
+        elif direct_units:
+            winning_unmatched.append(winning_tens)
+            machine_unmatched.append(machine_tens)
+            match_type = "UNITS_MATCH"
+
+        elif cross_1 and cross_2:
+            cross_pairs.append(
+                f"{winning_number:02d}X{machine_number:02d}"
+            )
+            match_type = "FULL_CROSS_TURN"
+
+        else:
+            if cross_1 or cross_2:
+                match_type = "CROSS_PARTIAL"
+            else:
+                match_type = "NO_MATCH"
+
+            if not cross_1:
+                winning_unmatched.append(winning_tens)
+                machine_unmatched.append(machine_units)
+
+            if not cross_2:
+                winning_unmatched.append(winning_units)
+                machine_unmatched.append(machine_tens)
+
+        escape_number = None
+
+        if cross_1 and cross_2:
+            single = to_single_digit(winning_tens + winning_units)
+            escape_number = f"{single}{single}"
+            escaped_numbers.append(escape_number)
+
+        elif (
+            len(winning_unmatched) == 1
+            and len(machine_unmatched) == 1
+        ):
+            escape_number = (
+                f"{winning_unmatched[0]}{machine_unmatched[0]}"
+            )
+            escaped_numbers.append(escape_number)
+
+        position_analysis.append({
+            "pos": index + 1,
+            "winning": f"{winning_number:02d}",
+            "machine": f"{machine_number:02d}",
+            "match_type": match_type,
+            "escape_candidate": escape_number,
+        })
+
+    return {
+        "winning_row": [f"{number:02d}" for number in winning],
+        "machine_row": [f"{number:02d}" for number in machine],
+        "winning_9_perm": calculate_9_perm(winning)["perm_9"],
+        "machine_9_perm": calculate_9_perm(machine)["perm_9"],
+        "positions": position_analysis,
+        "escaped_numbers": escaped_numbers,
+        "unique_escape_bankers": sorted(set(escaped_numbers)),
+        "cross_pairs": cross_pairs,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="9-PERM and Escape From Machine calculator"
+    )
+    parser.add_argument(
+        "--win",
+        nargs=5,
+        type=int,
+        default=[60, 21, 43, 54, 73],
+    )
+    parser.add_argument(
+        "--mac",
+        nargs=5,
+        type=int,
+        default=[62, 1, 45, 34, 37],
+    )
+
+    args = parser.parse_args()
+
+    win_result = calculate_9_perm(args.win)
+    escape_result = escape_from_machine(args.win, args.mac)
+
+    print("=== 1. WINNING 9-PERM ===")
+    print(
+        f"Winning: {' '.join(win_result['input'])}"
+        f" | Running: {win_result['running']}"
+        f" | Balance: {win_result['balance']}"
+        f" | Digits: {' '.join(map(str, win_result['digits']))}"
+    )
+    print(
+        f"Plus: {' '.join(map(str, win_result['plus']))}"
+        f" | Minus: {' '.join(map(str, win_result['minus']))}"
+    )
+    print(f"9 PERM: {' '.join(win_result['perm_9'])}")
+
+    print("\n=== 2. ESCAPE FROM MACHINE ===")
+    print(f"Winning: {' '.join(escape_result['winning_row'])}")
+    print(f"Machine: {' '.join(escape_result['machine_row'])}")
+
+    for position in escape_result["positions"]:
+        print(
+            f"Pos {position['pos']}: "
+            f"{position['winning']} vs {position['machine']} -> "
+            f"{position['match_type']} | "
+            f"Escape: {position['escape_candidate']}"
+        )
+
+    print(
+        "Escaped Numbers: "
+        f"{' '.join(escape_result['escaped_numbers'])}"
+    )
+    print(
+        "Unique Escape Bankers: "
+        f"{' '.join(escape_result['unique_escape_bankers'])}"
+    )
+    print(
+        "Cross Pairs: "
+        f"{', '.join(escape_result['cross_pairs']) or 'None'}"
+    )
+
+
+if __name__ == "__main__":
+    main()

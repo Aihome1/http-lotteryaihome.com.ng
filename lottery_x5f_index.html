@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lottery Manager - Private | Ai.Home</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;background:#F1F5F9;margin:0;padding:0;color:#0F172A}
+.top{background:linear-gradient(90deg,#0B1B3A,#1D4ED8,#16A34A,#F97316);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:18px}.live{font-size:12px;background:rgba(255,255,255,.2);padding:6px 10px;border-radius:9999px}
+.wrap{max-width:640px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:18px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:19px}h3{margin:14px 0 6px;font-size:16px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #CBD5E1;border-radius:12px;margin:5px 0;font-size:15px;box-sizing:border-box}
+button{background:#0B1B3A;color:#fff;border:none;padding:12px 14px;border-radius:9999px;font-weight:700;cursor:pointer;margin:4px 2px}
+button.green{background:#25D366}button.orange{background:#F97316}button.grey{background:#E2E8F0;color:#0F172A}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.row5 input{text-align:center;padding:10px 4px}
+.pill{display:inline-block;background:#EFF6FF;border:1px solid #DBEAFE;padding:8px 10px;border-radius:9999px;margin:3px;font-size:13px}
+.small{font-size:13px;color:#64748B}.big{font-size:22px;font-weight:800}
+.hidden{display:none}.lock{text-align:center;padding:30px 16px}
+.num{font-family:monospace;background:#0F172A;color:#86EFAC;padding:10px;border-radius:12px;font-size:13px;line-height:1.6;white-space:pre-wrap}
+</style></head><body>
+<div class="top"><b>Ai.Home Lottery Manager</b><span class="live">● LIVE • PRIVATE</span></div>
+<div class="wrap">
+
+<!-- LOCK -->
+<div id="lockBox" class="card lock">
+<h2>Private - Only You</h2><p class="small">Enter your 4-digit PIN to open. First time, set your own PIN.</p>
+<input id="pinInput" inputmode="numeric" maxlength="4" placeholder="Enter 4-digit PIN" style="text-align:center;font-size:20px;letter-spacing:8px">
+<button onclick="unlock()" style="width:100%">Unlock</button>
+<button class="grey" onclick="resetPin()" style="width:100%">Forgot PIN - Reset (clears data)</button>
+<p id="lockMsg" class="small"></p>
+<p class="small">Draft version - saves on this phone only.</p>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+<div class="card"><div style="display:flex;justify-content:space-between"><div><div class="small">Private Control Window</div><div class="big" id="today"></div></div><button class="orange" onclick="lock()">Lock</button></div>
+<div class="row" style="margin-top:10px"><div style="background:#F8FAFC;padding:10px;border-radius:12px"><div class="small">Total Results</div><b id="cTotal">0</b></div><div style="background:#F8FAFC;padding:10px;border-radius:12px"><div class="small">Markets</div><b id="cMarkets">0</b></div></div>
+<div style="margin-top:8px"><button onclick="showTab('add')">Add Result</button><button onclick="showTab('calc')">Calculator</button><button onclick="showTab('hist')">History</button><button onclick="showTab('notes')">Notes</button></div></div>
+
+<!-- ADD -->
+<div id="tab-add" class="card">
+<h2>Add Result</h2>
+<label>Date</label><input type="date" id="rDate">
+<label>Market</label><select id="rMarket"><option>Tota</option><option>Mark II</option><option>Vag</option><option>Midweek</option><option>Enugu</option><option>Lucky</option><option>Bingo</option><option>Fortune</option><option>International</option><option>Diamond</option><option>Fairchance</option><option>Peoples</option><option>Royal</option><option>Metro</option><option>Gold</option><option>Jackpot</option><option>MSP</option></select>
+<label>Winning - 5 numbers</label><div class="row5"><input id="w0" placeholder="60"><input id="w1" placeholder="21"><input id="w2" placeholder="43"><input id="w3" placeholder="54"><input id="w4" placeholder="73"></div>
+<label>Machine - 5 numbers</label><div class="row5"><input id="m0" placeholder="12"><input id="m1" placeholder="34"><input id="m2" placeholder="56"><input id="m3" placeholder="78"><input id="m4" placeholder="90"></div>
+<button class="green" onclick="saveResult()" style="width:100%">Save Result</button>
+<div id="addOut" class="num" style="margin-top:10px">Fill Winning and Machine, then Save. Running, Balance and Digits will show here.</div>
+</div>
+
+<!-- CALC -->
+<div id="tab-calc" class="card hidden">
+<h2>Calculator - 3/3/3 = 9 Perm</h2>
+<p class="small">Rule: when number is small, increase with plus. When high, minus and drop the minus sign.</p>
+<label>Enter 5 numbers</label><div class="row5"><input id="c0" value="60"><input id="c1" value="21"><input id="c2" value="43"><input id="c3" value="54"><input id="c4" value="73"></div>
+<button class="green" onclick="runCalc()" style="width:100%">Run Calculation</button>
+<button onclick="copyPerm()" style="width:100%">Copy 9 Perm</button>
+<div id="calcOut" class="num" style="margin-top:10px">Tap Run Calculation to see Step 1, Step 2, Step 3, Mixed.</div>
+</div>
+
+<!-- HIST -->
+<div id="tab-hist" class="card hidden">
+<h2>History</h2>
+<input id="searchHist" placeholder="Search market or date..." oninput="renderHist()">
+<div id="histList"></div>
+<button class="grey" onclick="exportData()" style="width:100%">Export Data as Text</button>
+<button class="grey" onclick="clearAll()" style="width:100%">Clear All Data</button>
+</div>
+
+<!-- NOTES -->
+<div id="tab-notes" class="card hidden">
+<h2>Private Notes</h2>
+<input id="noteText" placeholder="Write a private note, e.g. Tota loves 5 today...">
+<button onclick="saveNote()" style="width:100%">Save Note</button>
+<div id="noteList"></div>
+</div>
+
+<div class="card"><h3>How to use</h3><p class="small">1. Add Result saves your Winning and Machine. 2. Calculator gives you Step 1, Step 2, Step 3, Mixed = 9 perm. 3. History lets you backtest: check if any perm matched the next result. 4. Lock when you finish. This draft saves on this phone only.</p></div>
+</div>
+</div>
+<script>
+let pin = localStorage.getItem('aihome_pin') || '';
+let results = JSON.parse(localStorage.getItem('aihome_results')||'[]');
+let notes = JSON.parse(localStorage.getItem('aihome_notes')||'[]');
+document.getElementById('today').textContent = new Date().toDateString();
+function unlock(){
+  let v = document.getElementById('pinInput').value.trim();
+  if(v.length!==4){ document.getElementById('lockMsg').textContent='PIN must be 4 digits'; return; }
+  if(!pin){ localStorage.setItem('aihome_pin', v); pin=v; }
+  if(v===pin){ document.getElementById('lockBox').classList.add('hidden'); document.getElementById('app').classList.remove('hidden'); renderHist(); renderNotes(); updateCounts(); }
+  else{ document.getElementById('lockMsg').textContent='Wrong PIN'; }
+}
+function lock(){ document.getElementById('app').classList.add('hidden'); document.getElementById('lockBox').classList.remove('hidden'); document.getElementById('pinInput').value=''; }
+function resetPin(){ if(confirm('Reset PIN and clear all data?')){ localStorage.clear(); location.reload(); } }
+function showTab(t){ ['add','calc','hist','notes'].forEach(x=>document.getElementById('tab-'+x).classList.add('hidden')); document.getElementById('tab-'+t).classList.remove('hidden'); }
+function getNums(prefix){ let a=[]; for(let i=0;i<5;i++){ let v=document.getElementById(prefix+i).value.trim(); if(v==='') return null; a.push(parseInt(v)); } return a; }
+function calcDetails(nums){
+  let rows = nums.map(n=>{ let t=Math.floor(n/10), u=n%10; return {n,t,u,plus:t+u,minus:Math.abs(t-u)}; });
+  let running = nums.reduce((a,b)=>a+b,0);
+  let balance = running - nums[nums.length-1];
+  let digits = String(running).split('');
+  let step1 = [''+rows[0].plus+rows[1].plus, ''+rows[0].minus+rows[1].minus, ''+rows[1].plus+rows[2].plus];
+  let step2 = [''+rows[1].minus+rows[2].minus, ''+rows[2].plus+rows[3].plus, ''+rows[2].minus+rows[3].minus];
+  let step3 = [''+rows[3].plus+rows[4].plus, ''+rows[3].minus+rows[4].minus, ''+rows[4].plus+rows[0].plus];
+  let mixed = [step1[0], step2[0], step3[0]];
+  return {rows,running,balance,digits,step1,step2,step3,mixed,perm:[...step1,...step2,...step3]};
+}
+function saveResult(){
+  let w=getNums('w'), m=getNums('m');
+  if(!w||!m){ alert('Fill all 5 Winning and 5 Machine numbers'); return; }
+  let d=document.getElementById('rDate').value || new Date().toISOString().slice(0,10);
+  let mk=document.getElementById('rMarket').value;
+  let cw=calcDetails(w), cm=calcDetails(m);
+  let rec={date:d,market:mk,win:w,mach:m,winSum:w.reduce((a,b)=>a+b,0),machSum:m.reduce((a,b)=>a+b,0),running:cw.running,balance:cw.balance,digits:cw.digits,perm:cw.perm};
+  results.unshift(rec); localStorage.setItem('aihome_results', JSON.stringify(results));
+  document.getElementById('addOut').textContent='Saved '+mk+' '+d+'\nWinning '+w.join(' ')+' Sum '+rec.winSum+'\nMachine '+m.join(' ')+' Sum '+rec.machSum+'\nRunning '+rec.running+' Balance '+rec.balance+' Digits '+rec.digits.join(' ')+'\nPerm 9: '+rec.perm.join(' ');
+  updateCounts(); renderHist();
+}
+function runCalc(){
+  let nums=getNums('c'); if(!nums){ alert('Fill all 5 numbers'); return; }
+  let c=calcDetails(nums);
+  let txt='Numbers: '+nums.join(' ')+'\nRunning: '+c.running+'  Balance: '+c.balance+'  Digits: '+c.digits.join(' ')+'\n\nRows:\n'+c.rows.map(r=>r.n+' -> tens '+r.t+' units '+r.u+' plus '+r.plus+' minus '+r.minus).join('\n')+'\n\nForward (plus): '+c.rows.map(r=>r.plus).join(' ')+'\nCross (minus): '+c.rows.map(r=>r.minus).join(' ')+'\n\nStep 1: '+c.step1.join(' ')+'\nStep 2: '+c.step2.join(' ')+'\nStep 3: '+c.step3.join(' ')+'\nMixed: '+c.mixed.join(' ')+'\n\n9 PERM: '+c.perm.join(' ')+'\nPlay exact one full step: Step 1, Step 2, Step 3, Mixed = 3/3/3 = 9 perm. Step 1 carries storage.';
+  document.getElementById('calcOut').textContent=txt;
+  window._lastPerm=c.perm.join(' ');
+}
+function copyPerm(){ if(window._lastPerm){ navigator.clipboard.writeText(window._lastPerm); alert('Copied: '+window._lastPerm); } else alert('Run Calculation first'); }
+function updateCounts(){
+  document.getElementById('cTotal').textContent=results.length;
+  let ms=new Set(results.map(r=>r.market)); document.getElementById('cMarkets').textContent=ms.size;
+}
+function renderHist(){
+  let q=(document.getElementById('searchHist').value||'').toLowerCase();
+  let list=results.filter(r=>(r.market+r.date).toLowerCase().includes(q));
+  if(!list.length){ document.getElementById('histList').innerHTML='<p class="small">No results yet. Add one above.</p>'; return; }
+  document.getElementById('histList').innerHTML=list.map((r,i)=>'<div style="border:1px solid #E2E8F0;border-radius:12px;padding:10px;margin:8px 0"><b>'+r.market+' - '+r.date+'</b><br><span class="small">WIN '+r.win.join(' ')+' Sum '+r.winSum+'<br>MAC '+r.mach.join(' ')+' Sum '+r.machSum+'<br>Running '+r.running+' Balance '+r.balance+' Digits '+r.digits.join(' ')+'<br>Perm: '+r.perm.join(' ')+'</span><br><button onclick="copyText(\''+r.perm.join(' ')+'\')">Copy Perm</button> <button class="grey" onclick="delResult('+results.indexOf(r)+')">Delete</button></div>').join('');
+}
+function copyText(t){ navigator.clipboard.writeText(t); alert('Copied: '+t); }
+function delResult(i){ if(confirm('Delete this result?')){ results.splice(i,1); localStorage.setItem('aihome_results', JSON.stringify(results)); renderHist(); updateCounts(); } }
+function saveNote(){ let t=document.getElementById('noteText').value.trim(); if(!t) return; notes.unshift({t, d:new Date().toLocaleString()}); localStorage.setItem('aihome_notes', JSON.stringify(notes)); document.getElementById('noteText').value=''; renderNotes(); }
+function renderNotes(){ document.getElementById('noteList').innerHTML=notes.map(n=>'<div style="border:1px solid #E2E8F0;border-radius:12px;padding:10px;margin:6px 0"><span class="small">'+n.d+'</span><br>'+n.t+'</div>').join('')||'<p class="small">No notes yet.</p>'; }
+function exportData(){ let txt='Ai.Home Lottery - Private Export\n'+results.map(r=>r.date+' '+r.market+' WIN '+r.win.join(' ')+' MAC '+r.mach.join(' ')+' Perm '+r.perm.join(' ')).join('\n'); navigator.clipboard.writeText(txt); alert('Export copied. Paste it in your notes.'); }
+function clearAll(){ if(confirm('Clear all results and notes?')){ results=[]; notes=[]; localStorage.setItem('aihome_results','[]'); localStorage.setItem('aihome_notes','[]'); renderHist(); renderNotes(); updateCounts(); } }
+renderHist(); renderNotes(); updateCounts();
+</script></body></html>
